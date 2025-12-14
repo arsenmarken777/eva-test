@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>ULTIMATE PC QUIZ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1f2933, #020617);
+      color: #fff;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 30px;
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    }
+    h1 {
+      text-align: center;
+      font-size: 40px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .subtitle {
+      text-align: center;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    select {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+    .timer {
+      font-weight: 600;
+      font-size: 16px;
+      color: #00e0ff;
+    }
+    .question {
+      margin-bottom: 20px;
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.4);
+    }
+    .question h3 {
+      margin-top: 0;
+      font-size: 18px;
+    }
+    .icon {
+      font-size: 28px;
+      margin-right: 6px;
+    }
+    label {
+      display: block;
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    label:hover { background: rgba(0,224,255,0.25); }
+    input { margin-right: 8px; }
+    button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 18px;
+      font-size: 18px;
+      font-weight: 700;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #00e0ff, #0072ff);
+      color: #000;
+    }
+    #result {
+      margin-top: 30px;
+      padding: 25px;
+      border-radius: 18px;
+      background: rgba(0,0,0,0.5);
+      font-size: 18px;
+    }
+    .good { color: #4cff9d; }
+    .bad { color: #ff6b6b; }
+    .eva { color: #ff9dfd; font-weight: 700; }
+    .explain {
+      margin-top: 8px;
+      font-size: 14px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🖥️ ULTIMATE PC QUIZ</h1>
+  <div class="subtitle">Все компоненты ПК • уровни • таймер • разбор ошибок</div>
+
+  <div class="topbar">
+    <div>
+      Режим:
+      <select id="level" onchange="setLevel()">
+        <option value="easy">Лёгкий (90 сек)</option>
+        <option value="medium">Средний (60 сек)</option>
+        <option value="hard">Хард (40 сек)</option>
+        <option value="eva">💖 ЕВА MODE (+400 сек)</option>
+      </select>
+    </div>
+    <div class="timer">⏱️ Время: <span id="time">60</span> сек</div>
+  </div>
+
+  <form id="quiz"></form>
+
+  <button onclick="finishQuiz()">🔥 Завершить тест</button>
+  <div id="result"></div>
+</div>
+
+<script>
+const questions = [
+  { q:'Видеокарта (GPU) отвечает за:',icon:'🎮',a:['Графику и изображение','Питание ПК','Хранение файлов'],c:0,e:'GPU обрабатывает графику.'},
+  { q:'Процессор (CPU):',icon:'🧠',a:['Главный вычислительный блок','Охлаждение','Интернет'],c:0,e:'CPU выполняет команды.'},
+  { q:'Оперативная память (RAM):',icon:'⚡',a:['Временное хранилище','Постоянная память','Блок питания'],c:0,e:'RAM очищается при выключении.'},
+  { q:'Материнская плата:',icon:'🧩',a:['Соединяет все компоненты','Это процессор','Это видеокарта'],c:0,e:'Все детали подключаются к ней.'},
+  { q:'SSD быстрее HDD потому что:',icon:'💾',a:['Нет механики','Больше весит','Греется сильнее'],c:0,e:'SSD без движущихся частей.'},
+  { q:'Блок питания (PSU):',icon:'🔌',a:['Подаёт питание','Ускоряет игры','Хранит Windows'],c:0,e:'PSU распределяет энергию.'},
+  { q:'Охлаждение нужно для:',icon:'❄️',a:['Снижения температуры','Разгона интернета','Хранения данных'],c:0,e:'Защищает от перегрева.'},
+  { q:'Корпус компьютера:',icon:'📦',a:['Защита компонентов','Процессор','Блок питания'],c:0,e:'Корпус держит комплектующие.'}
+];
+
+let time = 60;
+let timer;
+let evaMode = false;
+
+function setLevel(){
+  clearInterval(timer);
+  const lvl = document.getElementById('level').value;
+  evaMode = false;
+
+  if(lvl==='easy') time = 90;
+  if(lvl==='medium') time = 60;
+  if(lvl==='hard') time = 40;
+  if(lvl==='eva') { time = 400; evaMode = true; }
+
+  document.getElementById('time').textContent = time;
+  startTimer();
+}
+
+function startTimer(){
+  timer = setInterval(()=>{
+    time--;
+    document.getElementById('time').textContent = time;
+    if(time<=0){ clearInterval(timer); finishQuiz(); }
+  },1000);
+}
+
+function render(){
+  const f=document.getElementById('quiz');
+  f.innerHTML='';
+  questions.forEach((q,i)=>{
+    let html=`<div class='question'><h3><span class='icon'>${q.icon}</span>${i+1}. ${q.q}</h3>`;
+    q.a.forEach((a,j)=>{
+      html+=`<label><input type='radio' name='q${i}' value='${j}'> ${a}</label>`;
+    });
+    html+='</div>';
+    f.innerHTML+=html;
+  });
+}
+
+function finishQuiz(){
+  clearInterval(timer);
+  let score=0;
+  let res='';
+  questions.forEach((q,i)=>{
+    const sel=document.querySelector(`input[name=q${i}]:checked`);
+    if(sel && Number(sel.value)===q.c) score++;
+    else res+=`<div class='bad'>❌ ${i+1}. ${q.q}<div class='explain'>${q.e}</div></div>`;
+  });
+  const total=questions.length;
+  let rank = evaMode ? '💖 ЕВА — королева теста' : score<4?'🤡 Нуб':score<7?'😎 Норм':'🔥 Профи';
+  document.getElementById('result').innerHTML =
+    `<div class='${evaMode?'eva':'good'}'>🏆 Баллы: ${score}/${total} — ${rank}</div>` +
+    (res || '<div class=good>Все ответы правильные 💯</div>');
+}
+
+render();
+setLevel();
+</script>
+</body>
+</html>
